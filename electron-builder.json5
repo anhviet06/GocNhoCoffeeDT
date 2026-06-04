@@ -1,0 +1,42 @@
+{
+   $schema: 'https://raw.githubusercontent.com',
+   appId: 'com.gocnho.pos',
+   asar: true,
+   productName: 'gocnho',
+   directories: {
+      output: 'release/${version}',
+   },
+   files: ['dist', 'dist-electron'],
+   win: {
+      target: [
+         {
+            target: 'nsis',
+            arch: ['x64'],
+         },
+      ],
+      icon: 'public/favicon.ico',
+      artifactName: '${productName}-Setup-${version}.${ext}',
+   },
+   nsis: {
+      oneClick: false,
+      perMachine: false,
+      allowToChangeInstallationDirectory: true,
+      createDesktopShortcut: true,
+      shortcutName: 'gocnho',
+      uninstallDisplayName: 'gocnho',
+      deleteAppDataOnUninstall: false,
+   },
+   publish: [
+      {
+         provider: 'github',
+         owner: 'anhviet06',
+         repo: 'GocNhoCoffeeDT',
+      },
+   ],
+   extraResources: [
+      {
+         from: 'migrations',
+         to: 'migrations',
+      },
+   ],
+}

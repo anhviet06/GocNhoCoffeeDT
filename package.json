@@ -1,0 +1,102 @@
+{
+   "name": "gocnho",
+   "author": {
+      "name": "anhviet06"
+   },
+   "private": true,
+   "version": "1.0.0",
+   "type": "module",
+   "scripts": {
+      "dev": "vite",
+      "build": "tsc && vite build && electron-builder",
+      "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+      "preview": "vite preview",
+      "electron:dev": "vite",
+      "electron:build": "npm run build && electron-builder",
+      "build:win": "npm run build && electron-builder --win",
+      "build:portable": "npm run build && electron-builder --win --ia32 --portable"
+   },
+   "build": {
+      "appId": "com.gocnho.pos",
+      "publish": [
+         {
+            "provider": "github",
+            "owner": "anhviet06",
+            "repo": "GocNhoCoffeeDT"
+         }
+      ],
+      "afterPack": "./removeLocales.cjs",
+      "productName": "gocnho",
+      "directories": {
+         "output": "release/${version}"
+      },
+      "files": [
+         "dist",
+         "dist-electron"
+      ],
+      "win": {
+         "target": "nsis",
+         "icon": "public/favicon.ico"
+      },
+      "extraResources": [
+         {
+            "from": "migrations",
+            "to": "migrations"
+         }
+      ],
+      "nsis": {
+         "artifactName": "${productName}-Setup-${version}.${ext}",
+         "oneClick": false,
+         "allowToChangeInstallationDirectory": true,
+         "createDesktopShortcut": true,
+         "shortcutName": "gocnho",
+         "uninstallDisplayName": "gocnho",
+         "deleteAppDataOnUninstall": false
+      }
+   },
+   "dependencies": {
+      "@headlessui/react": "^2.2.9",
+      "better-sqlite3": "^12.10.0",
+      "date-fns": "4.1.0",
+      "dayjs": "1.11.19",
+      "electron-updater": "^6.8.3",
+      "exceljs": "^4.4.0",
+      "lucide-react": "^0.563.0",
+      "react": "^18.2.0",
+      "react-dom": "^18.2.0",
+      "react-icons": "^5.5.0",
+      "react-router-dom": "^7.13.0",
+      "zustand": "^5.0.10"
+   },
+   "devDependencies": {
+      "@electron/rebuild": "^4.0.2",
+      "@tailwindcss/vite": "^4.1.18",
+      "@types/better-sqlite3": "^7.6.13",
+      "@types/react": "^18.2.64",
+      "@types/react-dom": "^18.2.21",
+      "@typescript-eslint/eslint-plugin": "^7.1.1",
+      "@typescript-eslint/parser": "^7.1.1",
+      "@vitejs/plugin-react": "^4.2.1",
+      "autoprefixer": "^10.4.23",
+      "concurrently": "^8.2.2",
+      "electron": "^30.0.1",
+      "electron-builder": "^24.13.3",
+      "eslint": "^8.57.0",
+      "eslint-plugin-react-hooks": "^4.6.0",
+      "eslint-plugin-react-refresh": "^0.4.5",
+      "postcss": "^8.5.6",
+      "tailwindcss": "^4.1.18",
+      "typescript": "^5.2.2",
+      "vite": "^5.1.6",
+      "vite-plugin-electron": "^0.28.6",
+      "vite-plugin-electron-renderer": "^0.14.5",
+      "wait-on": "^7.2.0"
+   },
+   "main": "dist-electron/main.js",
+   "overrides": {
+      "eslint": "^8.57.0",
+      "rimraf": "^4.0.0",
+      "glob": "^9.0.0",
+      "tar": "^6.2.1"
+   }
+}

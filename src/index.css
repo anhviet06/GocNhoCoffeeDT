@@ -1,0 +1,303 @@
+@import 'tailwindcss';
+
+@theme {
+   --font-family-sans: 'Be Vietnam Pro', sans-serif;
+}
+
+@layer base {
+   html {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+   }
+
+   input,
+   textarea,
+   [contenteditable='true'] {
+      user-select: text;
+      -webkit-user-select: text;
+   }
+
+   body {
+      @apply bg-gray-50 text-gray-900;
+   }
+
+   h1,
+   h2,
+   h3,
+   h4,
+   h5,
+   h6 {
+      @apply font-semibold tracking-tight;
+   }
+
+   h1 {
+      @apply text-4xl;
+   }
+
+   h2 {
+      @apply text-3xl;
+   }
+
+   h3 {
+      @apply text-2xl;
+   }
+}
+
+@keyframes fadeIn {
+   from {
+      opacity: 0;
+   }
+   to {
+      opacity: 1;
+   }
+}
+
+@keyframes slideIn {
+   from {
+      transform: translateX(-10px);
+      opacity: 0;
+   }
+   to {
+      transform: translateX(0);
+      opacity: 1;
+   }
+}
+
+.animate-fadeIn {
+   animation: fadeIn 0.3s ease-in-out;
+}
+
+.animate-slideIn {
+   animation: slideIn 0.3s ease-in-out;
+}
+
+@keyframes slideFromRight {
+   from {
+      transform: translateX(20px);
+      opacity: 0;
+   }
+   to {
+      transform: translateX(0);
+      opacity: 1;
+   }
+}
+
+@keyframes scaleIn {
+   from {
+      transform: scale(0.96);
+      opacity: 0;
+   }
+   to {
+      transform: scale(1);
+      opacity: 1;
+   }
+}
+
+.animate-slideFromRight {
+   animation: slideFromRight 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-scaleIn {
+   animation: scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Loading spinner */
+@keyframes spin {
+   to {
+      transform: rotate(360deg);
+   }
+}
+.gn-spinner {
+   border: 2px solid rgba(74, 46, 30, 0.15);
+   border-top-color: #4a2e1e;
+   border-radius: 9999px;
+   animation: spin 0.7s linear infinite;
+}
+
+/* Subtle hover lift */
+.gn-hover-lift {
+   transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.gn-hover-lift:hover {
+   transform: translateY(-1px);
+   box-shadow: 0 4px 14px -6px rgba(74, 46, 30, 0.25);
+}
+
+/* ==========================================
+   PREMIUM DARK MODE DESIGN SYSTEM (Tailwind v4)
+   ========================================== */
+
+/* Biến màu sắc cho chế độ sáng (Default) */
+:root {
+   --color-bg-base: #f9fafb;      /* bg-gray-50 */
+   --color-bg-card: #ffffff;      /* bg-white */
+   --color-bg-element: #f3f4f6;   /* bg-gray-100 */
+   
+   --color-text-primary: #111827;   /* text-gray-900 */
+   --color-text-secondary: #374151; /* text-gray-700 */
+   --color-text-tertiary: #4b5563;  /* text-gray-600 */
+   --color-text-muted: #6b7280;     /* text-gray-500 */
+   
+   --color-border: #e5e7eb;         /* border-gray-200 */
+   --color-border-focus: #d1d5db;   /* border-gray-300 */
+}
+
+/* Biến màu sắc cho chế độ tối (Dark Mode) */
+.dark {
+   --color-bg-base: #0f172a;       /* Slate 950 - Nền ứng dụng sâu thẳm, dịu mắt */
+   --color-bg-card: #1e293b;       /* Slate 800 - Nền các thẻ Card, Modal, Sidebar */
+   --color-bg-element: #334155;    /* Slate 700 - Hover, active buttons, inputs */
+   
+   --color-text-primary: #f8fafc;   /* Slate 50 - Chữ tiêu đề chính */
+   --color-text-secondary: #e2e8f0; /* Slate 200 - Chữ nội dung phụ */
+   --color-text-tertiary: #cbd5e1;  /* Slate 300 - Chữ mô tả */
+   --color-text-muted: #94a3b8;     /* Slate 400 - Chữ bị mờ, placeholder */
+   
+   --color-border: #334155;         /* Slate 700 - Viền thẻ và đường phân cách */
+   --color-border-focus: #475569;   /* Slate 600 - Viền khi active/focus */
+}
+
+/* Ghi đè các class CSS tiện ích của Tailwind */
+.dark {
+   color-scheme: dark;
+   background-color: var(--color-bg-base);
+   color: var(--color-text-secondary);
+}
+
+/* 1. Nền (Backgrounds) */
+.dark .bg-white {
+   background-color: var(--color-bg-card) !important;
+}
+.dark .bg-gray-50 {
+   background-color: var(--color-bg-base) !important;
+}
+.dark .bg-gray-100 {
+   background-color: var(--color-bg-element) !important;
+}
+.dark .bg-gray-200 {
+   background-color: var(--color-border) !important;
+}
+
+/* 2. Màu chữ (Text Colors) */
+.dark .text-gray-900 {
+   color: var(--color-text-primary) !important;
+}
+.dark .text-gray-700 {
+   color: var(--color-text-secondary) !important;
+}
+.dark .text-gray-600 {
+   color: var(--color-text-tertiary) !important;
+}
+.dark .text-gray-500 {
+   color: var(--color-text-muted) !important;
+}
+.dark .text-gray-400 {
+   color: var(--color-text-muted) !important;
+}
+
+/* 3. Viền (Borders & Dividers) */
+.dark .border-gray-200,
+.dark .border-r,
+.dark .border-b,
+.dark .border-t,
+.dark .border {
+   border-color: var(--color-border) !important;
+}
+.dark .border-gray-300 {
+   border-color: var(--color-border-focus) !important;
+}
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+   border-color: var(--color-border) !important;
+}
+
+/* 4. Form & Môi trường nhập liệu (Inputs & Textareas) */
+.dark input, 
+.dark select, 
+.dark textarea {
+   background-color: var(--color-bg-card) !important;
+   color: var(--color-text-primary) !important;
+   border-color: var(--color-border) !important;
+}
+.dark input:focus, 
+.dark select:focus, 
+.dark textarea:focus {
+   border-color: var(--color-border-focus) !important;
+   box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.1) !important;
+}
+
+/* 5. Ghi đè các trạng thái đặc biệt cho Nút bấm (Buttons) */
+.dark .bg-gray-900 {
+   background-color: var(--color-text-primary) !important; /* Đổi nút đen sang nút sáng màu */
+   color: var(--color-bg-base) !important;
+}
+.dark .bg-gray-900:hover {
+   background-color: var(--color-text-secondary) !important;
+}
+.dark .bg-gray-900 * {
+   color: var(--color-bg-base) !important;
+}
+
+/* Nút phụ / Nút rỗng (Secondary Buttons) */
+.dark .border-gray-300:hover, 
+.dark .hover\:bg-gray-50:hover {
+   background-color: var(--color-bg-element) !important;
+}
+.dark .hover\:bg-gray-100:hover {
+   background-color: var(--color-bg-element) !important;
+}
+
+/* 6. Accent và Cảnh báo mềm (Soft Accents & Alerts) */
+.dark .bg-green-100 {
+   background-color: rgba(52, 211, 153, 0.15) !important;
+}
+.dark .text-green-600 {
+   color: #34d399 !important;
+}
+.dark .bg-red-50 {
+   background-color: rgba(248, 113, 113, 0.15) !important;
+}
+.dark .text-red-600 {
+   color: #f87171 !important;
+}
+.dark .bg-yellow-50 {
+   background-color: rgba(251, 191, 36, 0.15) !important;
+}
+.dark .text-yellow-600 {
+   color: #fbbf24 !important;
+}
+.dark .bg-emerald-50 {
+   background-color: rgba(52, 211, 153, 0.12) !important;
+}
+.dark .text-emerald-600 {
+   color: #34d399 !important;
+}
+
+/* 7. Đổ bóng (Shadows) */
+.dark .shadow, 
+.dark .shadow-sm, 
+.dark .shadow-md, 
+.dark .shadow-lg {
+   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* 8. Tùy chỉnh thanh cuộn (Scrollbar) cho Dark Mode */
+.dark ::-webkit-scrollbar {
+   width: 8px;
+   height: 8px;
+}
+.dark ::-webkit-scrollbar-track {
+   background: var(--color-bg-base);
+}
+.dark ::-webkit-scrollbar-thumb {
+   background: var(--color-bg-element);
+   border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+   background: var(--color-border-focus);
+}
+
