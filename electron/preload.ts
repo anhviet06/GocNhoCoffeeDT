@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('api', {
 
    // Auto-update
    checkForUpdate: () => ipcRenderer.invoke('update:check'),
+   downloadUpdate: () => ipcRenderer.invoke('update:download'),
    installUpdate: () => ipcRenderer.invoke('update:install'),
 
    // Tables
@@ -92,6 +93,8 @@ contextBridge.exposeInMainWorld('api', {
    getRunningBidaSession: (tableId: number) => ipcRenderer.invoke('bida:get-running', tableId),
    startBidaSession: (tableId: number) => ipcRenderer.invoke('bida:start', tableId),
    endBidaSession: (sessionId: number) => ipcRenderer.invoke('bida:end', sessionId),
+   updateBidaStartTime: (sessionId: number, newStartedAt: string) =>
+      ipcRenderer.invoke('bida:update-start-time', sessionId, newStartedAt),
 
    // Checkout
    checkout: (orderId: number, paymentMethod?: 'cash' | 'transfer') =>

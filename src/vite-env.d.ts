@@ -57,6 +57,7 @@ declare global {
 
          // Auto-update
          checkForUpdate: () => Promise<void>;
+         downloadUpdate: () => Promise<void>;
          installUpdate: () => Promise<void>;
 
          // Tables
@@ -118,6 +119,10 @@ declare global {
          getRunningBidaSession: (tableId: number) => Promise<RepoResult<BidaSession | null>>;
          startBidaSession: (tableId: number) => Promise<RepoResult<BidaSession>>;
          endBidaSession: (sessionId: number) => Promise<RepoResult<BidaSession>>;
+         updateBidaStartTime: (
+            sessionId: number,
+            newStartedAt: string
+         ) => Promise<RepoResult<BidaSession>>;
 
          // Checkout
          checkout: (

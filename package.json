@@ -4,7 +4,7 @@
       "name": "anhviet06"
    },
    "private": true,
-   "version": "1.0.0",
+   "version": "1.0.2",
    "type": "module",
    "scripts": {
       "dev": "vite",
@@ -13,8 +13,8 @@
       "preview": "vite preview",
       "electron:dev": "vite",
       "electron:build": "npm run build && electron-builder",
-      "build:win": "npm run build && electron-builder --win",
-      "build:portable": "npm run build && electron-builder --win --ia32 --portable"
+      "build:win": "set CSC_IDENTITY_AUTO_DISCOVERY=false && tsc && vite build && electron-builder --win",
+      "build:portable": "set CSC_IDENTITY_AUTO_DISCOVERY=false && tsc && vite build && electron-builder --win --ia32 --portable"
    },
    "build": {
       "appId": "com.gocnho.pos",

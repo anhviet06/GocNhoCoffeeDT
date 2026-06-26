@@ -5,7 +5,7 @@ import {
    Minus,
    Trash2,
    Play,
-   Square,
+   StopCircle,
    Search,
    Timer,
    CheckCircle2,
@@ -61,6 +61,11 @@ export default function TableDrawer({
    // Detail đang được edit qty inline (click vào số qty)
    const [editingDetailId, setEditingDetailId] = useState<number | null>(null);
    const [qtyDraft, setQtyDraft] = useState('');
+
+   // Chỉnh giờ bắt đầu phiên bida (quên bấm start)
+   const [editingStartTime, setEditingStartTime] = useState(false);
+   const [startHour, setStartHour] = useState('');
+   const [startMinute, setStartMinute] = useState('');
 
    // Tiền khách đưa (chỉ phụ trợ tính thối, KHÔNG lưu DB)
    const [cashReceived, setCashReceived] = useState('');
@@ -169,6 +174,22 @@ export default function TableDrawer({
       [endedSessions]
    );
 
+   // Lookup nhanh product theo id
+   const productMap = useMemo(() => {
+      const m: Record<number, (typeof products)[number]> = {};
+      for (const p of products) m[p.id] = p;
+      return m;
+   }, [products]);
+
+   // Tổng qty đã có trong order cho mỗi product (để tính remaining stock)
+   const orderedQtyMap = useMemo(() => {
+      const m: Record<number, number> = {};
+      for (const d of order?.details ?? []) {
+         m[d.product_id] = (m[d.product_id] ?? 0) + d.quantity;
+      }
+      return m;
+   }, [order?.details]);
+
    const filteredProducts = useMemo(() => {
       let p = products;
       if (activeCategoryId !== 'all') {
@@ -214,6 +235,27 @@ export default function TableDrawer({
    const endBida = (sessionId: number) =>
       wrap(async () => {
          const r = await window.api.endBidaSession(sessionId);
+         return r;
+      });
+
+   const saveStartTime = () =>
+      wrap(async () => {
+         if (!runningSession) return;
+         const h = Number(startHour);
+         const m = Number(startMinute);
+         if (h < 0 || h > 23 || m < 0 || m > 59) {
+            setError('Giờ phải 0-23, phút phải 0-59');
+            return;
+         }
+         // Build SQL datetime string: giữ nguyên ngày từ started_at, chỉ đổi giờ:phút
+         const d = new Date(runningSession.started_at.replace(' ', 'T'));
+         d.setHours(h, m, 0, 0);
+         const pad = (n: number) => String(n).padStart(2, '0');
+         const newStartedAt =
+            `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+            `${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+         const r = await window.api.updateBidaStartTime(runningSession.id, newStartedAt);
+         if (!isError(r)) setEditingStartTime(false);
          return r;
       });
 
@@ -399,10 +441,76 @@ export default function TableDrawer({
                            <div className="space-y-2">
                               <div className="flex items-center justify-between text-sm">
                                  <span className="text-[#7A6F65]">Bắt đầu</span>
-                                 <span className="font-medium">
-                                    {fmtSessionRange(runningSession.started_at, null, now)}
-                                 </span>
+                                 {editingStartTime ? (
+                                    <div className="flex items-center gap-1.5">
+                                       <input
+                                          value={startHour}
+                                          onChange={(e) => setStartHour(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                                          placeholder="HH"
+                                          className="w-10 text-center text-sm font-medium border border-[#5A3D27] rounded px-1 py-0.5 focus:outline-none"
+                                          autoFocus
+                                          onKeyDown={(e) => {
+                                             if (e.key === 'Enter') saveStartTime();
+                                             else if (e.key === 'Escape') setEditingStartTime(false);
+                                          }}
+                                       />
+                                       <span className="text-[#7A6F65] font-medium">:</span>
+                                       <input
+                                          value={startMinute}
+                                          onChange={(e) => setStartMinute(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                                          placeholder="MM"
+                                          className="w-10 text-center text-sm font-medium border border-[#5A3D27] rounded px-1 py-0.5 focus:outline-none"
+                                          onKeyDown={(e) => {
+                                             if (e.key === 'Enter') saveStartTime();
+                                             else if (e.key === 'Escape') setEditingStartTime(false);
+                                          }}
+                                       />
+                                       <button
+                                          onClick={saveStartTime}
+                                          disabled={busy}
+                                          className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                                       >
+                                          Lưu
+                                       </button>
+                                       <button
+                                          onClick={() => setEditingStartTime(false)}
+                                          className="px-2 py-0.5 rounded text-xs font-medium border border-[#E8E4DC] text-[#7A6F65] hover:bg-[#F3EEE6]"
+                                       >
+                                          Hủy
+                                       </button>
+                                    </div>
+                                 ) : (
+                                    <button
+                                       onClick={() => {
+                                          const d = new Date(runningSession.started_at.replace(' ', 'T'));
+                                          setStartHour(String(d.getHours()).padStart(2, '0'));
+                                          setStartMinute(String(d.getMinutes()).padStart(2, '0'));
+                                          setEditingStartTime(true);
+                                       }}
+                                       title="Click để chỉnh giờ bắt đầu"
+                                       className="group flex items-center gap-1.5 font-medium hover:text-[#5A3D27] transition-colors"
+                                    >
+                                       {fmtSessionRange(runningSession.started_at, null, now)}
+                                       <Pencil className="w-3 h-3 text-[#A89684] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </button>
+                                 )}
                               </div>
+                              {editingStartTime && startHour !== '' && startMinute !== '' && (
+                                 (() => {
+                                    const d = new Date(runningSession.started_at.replace(' ', 'T'));
+                                    d.setHours(Number(startHour), Number(startMinute), 0, 0);
+                                    const previewMs = now - d.getTime();
+                                    if (previewMs > 0 && d.getTime() <= Date.now()) {
+                                       const previewFee = roundUpToThousand((previewMs / 1000 / 60 / 60) * runningSession.hourly_rate);
+                                       return (
+                                          <div className="text-xs text-[#5A3D27] bg-[#FAF0E6] rounded-lg px-2.5 py-1.5 border border-[#E8DCC7]">
+                                             Xem trước: {fmtDuration(previewMs / 1000)} · {fmtVND(previewFee)}
+                                          </div>
+                                       );
+                                    }
+                                    return null;
+                                 })()
+                              )}
                               <div className="flex items-center justify-between">
                                  <span className="text-[#7A6F65] text-sm">Thời gian</span>
                                  <span className="font-mono font-semibold text-lg text-[#1F1610]">
@@ -420,7 +528,7 @@ export default function TableDrawer({
                                  disabled={busy}
                                  className="w-full mt-2 px-3 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 flex items-center justify-center gap-1.5"
                               >
-                                 <Square className="w-3.5 h-3.5" /> Kết thúc phiên
+                                 <StopCircle className="w-4 h-4" /> Kết thúc phiên
                               </button>
                            </div>
                         ) : endedSessions.length === 0 ? (
@@ -477,87 +585,100 @@ export default function TableDrawer({
                         </div>
                      ) : (
                         <div className="space-y-1">
-                           {order!.details.map((d) => (
-                              <div
-                                 key={d.id}
-                                 className="flex items-center gap-2 py-2 border-b border-[#F3EEE6] last:border-0"
-                              >
-                                 <div className="flex-1 min-w-0">
-                                    <div className="text-sm font-medium text-[#1F1610] truncate">
-                                       {d.product_name}
+                           {order!.details.map((d) => {
+                              const stockInfo = productMap[d.product_id];
+                              const maxQty =
+                                 stockInfo?.track_stock === 1 ? stockInfo.stock_qty : Infinity;
+                              const atLimit = d.quantity >= maxQty;
+                              return (
+                                 <div
+                                    key={d.id}
+                                    className="flex items-center gap-2 py-2 border-b border-[#F3EEE6] last:border-0"
+                                 >
+                                    <div className="flex-1 min-w-0">
+                                       <div className="text-sm font-medium text-[#1F1610] truncate">
+                                          {d.product_name}
+                                       </div>
+                                       <div className="text-xs text-[#7A6F65]">
+                                          {fmtVND(d.unit_price)}
+                                       </div>
                                     </div>
-                                    <div className="text-xs text-[#7A6F65]">
-                                       {fmtVND(d.unit_price)}
-                                    </div>
-                                 </div>
-                                 <div className="flex items-center gap-1">
-                                    <button
-                                       onClick={() => updateQty(d.id, d.quantity - 1)}
-                                       disabled={busy}
-                                       className="w-6 h-6 rounded border border-[#E8E4DC] flex items-center justify-center hover:bg-[#F3EEE6] disabled:opacity-50"
-                                    >
-                                       <Minus className="w-3 h-3" />
-                                    </button>
-                                    {editingDetailId === d.id ? (
-                                       <input
-                                          value={qtyDraft}
-                                          autoFocus
-                                          onFocus={(e) => {
-                           const t = e.currentTarget;
-                           setTimeout(() => t.select(), 0);
-                        }}
-                                          onChange={(e) =>
-                                             setQtyDraft(e.target.value.replace(/\D/g, ''))
-                                          }
-                                          onBlur={() => {
-                                             const n = Math.max(0, Number(qtyDraft) || 0);
-                                             setEditingDetailId(null);
-                                             if (n !== d.quantity) updateQty(d.id, n);
-                                          }}
-                                          onKeyDown={(e) => {
-                                             if (e.key === 'Enter') {
-                                                const n = Math.max(0, Number(qtyDraft) || 0);
+                                    <div className="flex items-center gap-1">
+                                       <button
+                                          onClick={() => updateQty(d.id, d.quantity - 1)}
+                                          disabled={busy}
+                                          className="w-6 h-6 rounded border border-[#E8E4DC] flex items-center justify-center hover:bg-[#F3EEE6] disabled:opacity-50"
+                                       >
+                                          <Minus className="w-3 h-3" />
+                                       </button>
+                                       {editingDetailId === d.id ? (
+                                          <input
+                                             value={qtyDraft}
+                                             autoFocus
+                                             onFocus={(e) => {
+                                                const t = e.currentTarget;
+                                                setTimeout(() => t.select(), 0);
+                                             }}
+                                             onChange={(e) =>
+                                                setQtyDraft(e.target.value.replace(/\D/g, ''))
+                                             }
+                                             onBlur={() => {
+                                                const n = Math.min(
+                                                   maxQty,
+                                                   Math.max(0, Number(qtyDraft) || 0)
+                                                );
                                                 setEditingDetailId(null);
                                                 if (n !== d.quantity) updateQty(d.id, n);
-                                             } else if (e.key === 'Escape') {
-                                                setEditingDetailId(null);
-                                             }
-                                          }}
-                                          className="w-12 text-center text-sm font-medium border border-[#5A3D27] rounded px-1 py-0.5 focus:outline-none"
-                                       />
-                                    ) : (
+                                             }}
+                                             onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                   const n = Math.min(
+                                                      maxQty,
+                                                      Math.max(0, Number(qtyDraft) || 0)
+                                                   );
+                                                   setEditingDetailId(null);
+                                                   if (n !== d.quantity) updateQty(d.id, n);
+                                                } else if (e.key === 'Escape') {
+                                                   setEditingDetailId(null);
+                                                }
+                                             }}
+                                             className="w-12 text-center text-sm font-medium border border-[#5A3D27] rounded px-1 py-0.5 focus:outline-none"
+                                          />
+                                       ) : (
+                                          <button
+                                             onClick={() => {
+                                                setEditingDetailId(d.id);
+                                                setQtyDraft(String(d.quantity));
+                                             }}
+                                             disabled={busy}
+                                             title="Click để nhập số lượng"
+                                             className="w-10 text-center text-sm font-medium rounded hover:bg-[#F3EEE6] py-0.5"
+                                          >
+                                             {d.quantity}
+                                          </button>
+                                       )}
                                        <button
-                                          onClick={() => {
-                                             setEditingDetailId(d.id);
-                                             setQtyDraft(String(d.quantity));
-                                          }}
-                                          disabled={busy}
-                                          title="Click để nhập số lượng"
-                                          className="w-10 text-center text-sm font-medium rounded hover:bg-[#F3EEE6] py-0.5"
+                                          onClick={() => updateQty(d.id, d.quantity + 1)}
+                                          disabled={busy || atLimit}
+                                          title={atLimit ? `Đã đạt tối đa tồn kho (${maxQty})` : undefined}
+                                          className="w-6 h-6 rounded border border-[#E8E4DC] flex items-center justify-center hover:bg-[#F3EEE6] disabled:opacity-30 disabled:cursor-not-allowed"
                                        >
-                                          {d.quantity}
+                                          <Plus className="w-3 h-3" />
                                        </button>
-                                    )}
+                                    </div>
+                                    <div className="w-20 text-right text-sm font-semibold">
+                                       {fmtVND(d.line_total)}
+                                    </div>
                                     <button
-                                       onClick={() => updateQty(d.id, d.quantity + 1)}
+                                       onClick={() => removeItem(d.id)}
                                        disabled={busy}
-                                       className="w-6 h-6 rounded border border-[#E8E4DC] flex items-center justify-center hover:bg-[#F3EEE6] disabled:opacity-50"
+                                       className="p-1 text-red-500 hover:text-red-700 disabled:opacity-50"
                                     >
-                                       <Plus className="w-3 h-3" />
+                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                  </div>
-                                 <div className="w-20 text-right text-sm font-semibold">
-                                    {fmtVND(d.line_total)}
-                                 </div>
-                                 <button
-                                    onClick={() => removeItem(d.id)}
-                                    disabled={busy}
-                                    className="p-1 text-red-500 hover:text-red-700 disabled:opacity-50"
-                                 >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                 </button>
-                              </div>
-                           ))}
+                              );
+                           })}
                         </div>
                      )}
                   </div>
@@ -656,37 +777,60 @@ export default function TableDrawer({
                            Không có sản phẩm
                         </div>
                      )}
-                     {filteredProducts.map((p) => (
-                        <button
-                           key={p.id}
-                           onClick={() => addProduct(p.id)}
-                           disabled={busy}
-                           className="text-left p-2 bg-white border border-[#E8E4DC] rounded-lg hover:border-[#5A3D27] hover:bg-[#FAF0E6] transition-colors disabled:opacity-50 flex gap-2"
-                        >
-                           <div className="w-14 h-14 rounded-lg bg-[#F3EEE6] overflow-hidden flex items-center justify-center shrink-0 text-[#A89684]">
-                              {productImages[p.id] ? (
-                                 <img
-                                    src={productImages[p.id]}
-                                    alt=""
-                                    className="w-full h-full object-cover"
-                                 />
-                              ) : (
-                                 <ImageIcon className="w-5 h-5" strokeWidth={1.5} />
-                              )}
-                           </div>
-                           <div className="min-w-0 flex-1 py-0.5">
-                              <div className="text-sm font-medium text-[#1F1610] truncate">
-                                 {p.name}
+                     {filteredProducts.map((p) => {
+                        const qtyInOrder = orderedQtyMap[p.id] ?? 0;
+                        const remaining = p.track_stock === 1 ? p.stock_qty - qtyInOrder : Infinity;
+                        const outOfStock = remaining <= 0;
+                        return (
+                           <button
+                              key={p.id}
+                              onClick={() => addProduct(p.id)}
+                              disabled={busy || outOfStock}
+                              className={`text-left p-2 bg-white border rounded-lg transition-colors flex gap-2 ${
+                                 outOfStock
+                                    ? 'border-[#E8E4DC] opacity-50 cursor-not-allowed'
+                                    : 'border-[#E8E4DC] hover:border-[#5A3D27] hover:bg-[#FAF0E6] disabled:opacity-50'
+                              }`}
+                           >
+                              <div className="relative w-14 h-14 rounded-lg bg-[#F3EEE6] overflow-hidden flex items-center justify-center shrink-0 text-[#A89684]">
+                                 {productImages[p.id] ? (
+                                    <img
+                                       src={productImages[p.id]}
+                                       alt=""
+                                       className="w-full h-full object-cover"
+                                    />
+                                 ) : (
+                                    <ImageIcon className="w-5 h-5" strokeWidth={1.5} />
+                                 )}
+                                 {outOfStock && (
+                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                       <span className="text-white text-[9px] font-bold tracking-wide">
+                                          HẾT
+                                       </span>
+                                    </div>
+                                 )}
                               </div>
-                              <div className="text-xs text-[#7A6F65] mt-0.5 truncate">
-                                 {p.category_name}
+                              <div className="min-w-0 flex-1 py-0.5">
+                                 <div className="text-sm font-medium text-[#1F1610] truncate">
+                                    {p.name}
+                                 </div>
+                                 <div className="text-xs text-[#7A6F65] mt-0.5 truncate">
+                                    {p.category_name}
+                                 </div>
+                                 <div className="flex items-center justify-between mt-1">
+                                    <div className="text-sm font-semibold text-[#4A2E1E]">
+                                       {fmtVND(p.price)}
+                                    </div>
+                                    {outOfStock && (
+                                       <span className="text-[10px] text-red-500 font-medium">
+                                          Hết hàng
+                                       </span>
+                                    )}
+                                 </div>
                               </div>
-                              <div className="text-sm font-semibold text-[#4A2E1E] mt-1">
-                                 {fmtVND(p.price)}
-                              </div>
-                           </div>
-                        </button>
-                     ))}
+                           </button>
+                        );
+                     })}
                   </div>
                </div>
             </div>

@@ -111,4 +111,35 @@ export const BidaSessionsRepo = {
       });
       return trx();
    },
+
+   /**
+    * Chỉnh giờ bắt đầu phiên đang chạy (VD: quên bấm start).
+    * Validate: phiên phải running, thời gian mới ≤ hiện tại.
+    */
+   updateStartTime(sessionId: number, newStartedAt: string): BidaSession {
+      const db = getDb();
+      const trx = db.transaction(() => {
+         const session = db
+            .prepare('SELECT * FROM bida_sessions WHERE id = ?')
+            .get(sessionId) as BidaSession | undefined;
+         if (!session)
+            throw new BidaSessionError('Phiên không tồn tại', 'SESSION_NOT_FOUND');
+         if (session.ended_at !== null)
+            throw new BidaSessionError('Phiên đã kết thúc, không thể chỉnh giờ bắt đầu', 'SESSION_ENDED');
+
+         const newTime = new Date(newStartedAt).getTime();
+         if (isNaN(newTime))
+            throw new BidaSessionError('Thời gian không hợp lệ', 'INVALID_TIME');
+         if (newTime > Date.now())
+            throw new BidaSessionError('Không thể đặt giờ bắt đầu trong tương lai', 'FUTURE_TIME');
+
+         db.prepare('UPDATE bida_sessions SET started_at = ? WHERE id = ?')
+            .run(newStartedAt, sessionId);
+
+         return db
+            .prepare('SELECT * FROM bida_sessions WHERE id = ?')
+            .get(sessionId) as BidaSession;
+      });
+      return trx();
+   },
 };

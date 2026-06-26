@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
    AlertTriangle,
+   CheckCircle,
    Database,
    Download,
    Eraser,
@@ -20,6 +21,15 @@ import type { BackupFileInfo } from '../shared/types';
 import { fmtDayHm, isError } from '../utils';
 import { dialog } from '../components/Dialog';
 
+type UpdateState =
+   | { phase: 'idle' }
+   | { phase: 'checking' }
+   | { phase: 'upToDate'; version: string }
+   | { phase: 'available'; version: string }
+   | { phase: 'downloading'; percent: number }
+   | { phase: 'ready' }
+   | { phase: 'error'; message: string };
+
 function fmtSize(bytes: number): string {
    if (bytes < 1024) return `${bytes} B`;
    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -32,7 +42,7 @@ export default function Settings() {
    const [error, setError] = useState<string | null>(null);
    const [notice, setNotice] = useState<string | null>(null);
    const [busy, setBusy] = useState(false);
-   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+   const [updateState, setUpdateState] = useState<UpdateState>({ phase: 'idle' });
 
    const version = (import.meta.env as { PACKAGE_VERSION?: string }).PACKAGE_VERSION ?? '0.1.0';
 
@@ -200,14 +210,55 @@ export default function Settings() {
       }
    };
 
+   useEffect(() => {
+      let mounted = true;
+      window.ipcRenderer.on('update:checking', () => {
+         if (mounted) setUpdateState({ phase: 'checking' });
+      });
+      window.ipcRenderer.on('update:available', (_e, data) => {
+         if (!mounted) return;
+         const info = data as { version: string };
+         setUpdateState({ phase: 'available', version: info.version });
+      });
+      window.ipcRenderer.on('update:not-available', (_e, data) => {
+         if (!mounted) return;
+         const info = data as { version: string };
+         setUpdateState({ phase: 'upToDate', version: info.version });
+      });
+      window.ipcRenderer.on('update:error', (_e, data) => {
+         if (mounted) setUpdateState({ phase: 'error', message: String(data) });
+      });
+      window.ipcRenderer.on('update:download-progress', (_e, data) => {
+         if (!mounted) return;
+         const p = data as { percent: number };
+         setUpdateState({ phase: 'downloading', percent: p.percent });
+      });
+      window.ipcRenderer.on('update:downloaded', () => {
+         if (mounted) setUpdateState({ phase: 'ready' });
+      });
+      return () => { mounted = false; };
+   }, []);
+
    const checkUpdate = async () => {
-      setUpdateStatus('Đang kiểm tra...');
+      setUpdateState({ phase: 'checking' });
       try {
          await window.api.checkForUpdate();
-         setUpdateStatus('Đã gửi yêu cầu kiểm tra. Theo dõi notification.');
       } catch (err) {
-         setUpdateStatus(`Lỗi: ${err instanceof Error ? err.message : String(err)}`);
+         setUpdateState({ phase: 'error', message: err instanceof Error ? err.message : String(err) });
       }
+   };
+
+   const doDownloadUpdate = async () => {
+      const versionStr = updateState.phase === 'available' ? ` v${updateState.version}` : '';
+      const confirmed = await dialog.confirm({
+         title: 'Xác nhận tải về',
+         message: `Sẽ tải về phiên bản mới${versionStr}.\nApp sẽ khởi động lại sau khi tải xong và bạn xác nhận cài đặt.\n\nTiến hành tải?`,
+         tone: 'primary',
+         confirmText: 'Tải về',
+      });
+      if (!confirmed) return;
+      setUpdateState({ phase: 'downloading', percent: 0 });
+      await window.api.downloadUpdate();
    };
 
    return (
@@ -423,15 +474,75 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between gap-3">
                <div className="text-sm text-[#7A6F65]">
-                  {updateStatus ?? 'Tự động kiểm tra khi mở app. Có thể check thủ công.'}
+                  {updateState.phase === 'idle' && 'Tự động kiểm tra khi mở app. Có thể check thủ công.'}
+                  {updateState.phase === 'checking' && 'Đang kiểm tra cập nhật...'}
+                  {updateState.phase === 'upToDate' && (
+                     <span className="flex items-center gap-1.5 text-emerald-700">
+                        <CheckCircle className="w-4 h-4 shrink-0" />
+                        Đã là phiên bản mới nhất (v{updateState.version})
+                     </span>
+                  )}
+                  {updateState.phase === 'available' && (
+                     <span>
+                        Có phiên bản mới:{' '}
+                        <strong className="text-[#1F1610]">v{updateState.version}</strong>
+                     </span>
+                  )}
+                  {updateState.phase === 'downloading' && (
+                     <span>Đang tải về... {Math.round(updateState.percent)}%</span>
+                  )}
+                  {updateState.phase === 'ready' && (
+                     <span className="text-[#4A2E1E] font-medium">
+                        Đã tải xong. Sẵn sàng cài đặt.
+                     </span>
+                  )}
+                  {updateState.phase === 'error' && (
+                     <span className="text-red-600">Lỗi: {updateState.message}</span>
+                  )}
                </div>
-               <button
-                  onClick={checkUpdate}
-                  className="px-3 py-2 rounded-lg border border-[#4A2E1E] text-[#4A2E1E] hover:bg-[#FAF0E6] text-sm font-medium flex items-center gap-2 shrink-0"
-               >
-                  <RefreshCw className="w-4 h-4" /> Kiểm tra cập nhật
-               </button>
+               <div className="flex items-center gap-2 shrink-0">
+                  {updateState.phase === 'available' && (
+                     <button
+                        onClick={doDownloadUpdate}
+                        className="px-3 py-2 rounded-lg bg-[#4A2E1E] text-white text-sm font-medium flex items-center gap-2 hover:bg-[#5C3924]"
+                     >
+                        <Download className="w-4 h-4" /> Tiến hành cập nhật
+                     </button>
+                  )}
+                  {updateState.phase === 'ready' && (
+                     <button
+                        onClick={() => window.api.installUpdate()}
+                        className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-sm font-medium flex items-center gap-2 hover:bg-emerald-800"
+                     >
+                        <RefreshCw className="w-4 h-4" /> Cài và khởi động lại
+                     </button>
+                  )}
+                  {updateState.phase !== 'available' &&
+                     updateState.phase !== 'downloading' &&
+                     updateState.phase !== 'ready' && (
+                        <button
+                           onClick={checkUpdate}
+                           disabled={updateState.phase === 'checking'}
+                           className="px-3 py-2 rounded-lg border border-[#4A2E1E] text-[#4A2E1E] hover:bg-[#FAF0E6] text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+                        >
+                           <RefreshCw
+                              className={`w-4 h-4${updateState.phase === 'checking' ? ' animate-spin' : ''}`}
+                           />{' '}
+                           Kiểm tra cập nhật
+                        </button>
+                     )}
+               </div>
             </div>
+            {updateState.phase === 'downloading' && (
+               <div className="mt-3">
+                  <div className="h-1.5 bg-[#E8E4DC] rounded-full overflow-hidden">
+                     <div
+                        className="h-full bg-[#4A2E1E] rounded-full transition-all duration-300"
+                        style={{ width: `${updateState.percent}%` }}
+                     />
+                  </div>
+               </div>
+            )}
          </section>
 
          {/* About */}

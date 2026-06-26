@@ -96,7 +96,7 @@ app.on('activate', () => {
 });
 
 // ============ Auto-updater ============
-autoUpdater.autoDownload = true;
+autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
 
 function sendUpdateMessage(channel: string, data?: unknown) {
@@ -146,8 +146,9 @@ function registerIpcHandlers() {
    ipcMain.handle('system:open-log-folder', () => openLogFolder());
 
    // ----- Auto-update -----
-   ipcMain.handle('update:check', () => autoUpdater.checkForUpdatesAndNotify());
-   ipcMain.handle('update:install', () => autoUpdater.quitAndInstall(true, true));
+   ipcMain.handle('update:check', () => autoUpdater.checkForUpdates());
+   ipcMain.handle('update:download', () => autoUpdater.downloadUpdate());
+   ipcMain.handle('update:install', () => autoUpdater.quitAndInstall(false, true));
 
    // ----- Tables -----
    ipcMain.handle('tables:list', () => wrap(() => TablesRepo.list()));
@@ -227,6 +228,9 @@ function registerIpcHandlers() {
    );
    ipcMain.handle('bida:end', (_, sessionId: number) =>
       wrap(() => BidaSessionsRepo.end(sessionId))
+   );
+   ipcMain.handle('bida:update-start-time', (_, sessionId: number, newStartedAt: string) =>
+      wrap(() => BidaSessionsRepo.updateStartTime(sessionId, newStartedAt))
    );
 
    // ----- Checkout -----
